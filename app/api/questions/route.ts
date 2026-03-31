@@ -5,6 +5,7 @@ import { z } from 'zod'
 const createSchema = z.object({
   title: z.string().min(1),
   url: z.string().url(),
+  category: z.string().optional(),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']).optional(),
   ownerPersonId: z.string().optional().nullable()
 })
@@ -22,7 +23,8 @@ export async function GET(request: NextRequest) {
     const questions = await prisma.question.findMany({
       where,
       include: {
-        owner: true
+        owner: true,
+        assignedPerson: true
       },
       orderBy: [
         { sourceOrder: 'asc' },
@@ -49,12 +51,14 @@ export async function POST(request: NextRequest) {
       data: {
         title: data.title,
         url: data.url,
+        category: data.category,
         difficulty: data.difficulty as any,
         ownerPersonId: data.ownerPersonId,
         poolStatus: 'UNSOLVED'
       },
       include: {
-        owner: true
+        owner: true,
+        assignedPerson: true
       }
     })
     

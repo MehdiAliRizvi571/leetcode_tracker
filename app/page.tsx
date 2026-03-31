@@ -11,20 +11,28 @@ import { toast } from '@/components/ui/use-toast'
 import { Toaster } from '@/components/ui/toaster'
 import { Calendar, CheckCircle2, XCircle, AlertCircle, ExternalLink, RefreshCw } from 'lucide-react'
 import { format } from 'date-fns'
+import { PeopleManager } from '@/components/people-manager'
+import { QuestionManager } from '@/components/question-manager'
+import { GrindPlan } from '@/components/grind-plan'
 
 type Person = {
   id: string
   name: string
   isActive: boolean
+  joinedAt: string
+  leftAt: string | null
 }
 
 type Question = {
   id: string
   title: string
   url: string
+  category: string | null
   difficulty: string | null
   poolStatus: string
+  sourceOrder: number | null
   owner: Person | null
+  assignedPerson: Person | null
   explainedOn: string | null
   solvedOn: string | null
   lastReviewedOn: string | null
@@ -200,6 +208,38 @@ export default function HomePage() {
     }
   }
 
+  const handleResetPenalties = async () => {
+    if (!confirm('Are you sure you want to reset all penalties? This cannot be undone.')) {
+      return
+    }
+
+    try {
+      const response = await fetch('/api/penalties/reset', {
+        method: 'POST'
+      })
+
+      if (response.ok) {
+        toast({
+          title: 'Success',
+          description: 'All penalties have been reset'
+        })
+        fetchData()
+      } else {
+        toast({
+          title: 'Error',
+          description: 'Failed to reset penalties',
+          variant: 'destructive'
+        })
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to reset penalties',
+        variant: 'destructive'
+      })
+    }
+  }
+
   const handleQuestionUpdate = async (questionId: string, field: string, value: any) => {
     try {
       const response = await fetch(`/api/questions/${questionId}`, {
@@ -264,6 +304,9 @@ export default function HomePage() {
             <TabsTrigger value="main" className="data-[state=active]:bg-orange-500 data-[state=active]:text-white">
               Main Dashboard
             </TabsTrigger>
+            <TabsTrigger value="grind" className="data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+              Grind Plan
+            </TabsTrigger>
             <TabsTrigger value="unsolved" className="data-[state=active]:bg-orange-500 data-[state=active]:text-white">
               Unsolved Pool
             </TabsTrigger>
@@ -272,6 +315,9 @@ export default function HomePage() {
             </TabsTrigger>
             <TabsTrigger value="people" className="data-[state=active]:bg-orange-500 data-[state=active]:text-white">
               People
+            </TabsTrigger>
+            <TabsTrigger value="questions" className="data-[state=active]:bg-orange-500 data-[state=active]:text-white">
+              Questions
             </TabsTrigger>
           </TabsList>
 
@@ -409,10 +455,22 @@ export default function HomePage() {
                 {allPenalties.length > 0 && (
                   <Card className="bg-slate-800 border-slate-700">
                     <CardHeader>
-                      <CardTitle className="text-red-500">Penalty Board</CardTitle>
-                      <CardDescription className="text-slate-400">
-                        Outstanding sandwich debts
-                      </CardDescription>
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <CardTitle className="text-red-500">Penalty Board</CardTitle>
+                          <CardDescription className="text-slate-400">
+                            Outstanding sandwich debts
+                          </CardDescription>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleResetPenalties}
+                          className="border-red-600 text-red-600 hover:bg-red-600 hover:text-white"
+                        >
+                          Reset All
+                        </Button>
+                      </div>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-3">
@@ -449,72 +507,12 @@ export default function HomePage() {
                     </CardContent>
                   </Card>
                 )}
-
-                <Card className="bg-slate-800 border-slate-700">
-                  <CardHeader>
-                    <CardTitle className="text-white">Master Question Sheet</CardTitle>
-                    <CardDescription className="text-slate-400">
-                      All {allQuestions.length} questions
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b border-slate-700">
-                            <th className="text-left py-3 px-2 text-slate-400 font-semibold">#</th>
-                            <th className="text-left py-3 px-2 text-slate-400 font-semibold">Title</th>
-                            <th className="text-left py-3 px-2 text-slate-400 font-semibold">Difficulty</th>
-                            <th className="text-left py-3 px-2 text-slate-400 font-semibold">Status</th>
-                            <th className="text-left py-3 px-2 text-slate-400 font-semibold">Owner</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {allQuestions.map((question, idx) => (
-                            <tr key={question.id} className="border-b border-slate-700 hover:bg-slate-700/50">
-                              <td className="py-3 px-2 text-slate-400">{idx + 1}</td>
-                              <td className="py-3 px-2">
-                                <a
-                                  href={question.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-blue-400 hover:text-blue-300 flex items-center gap-1"
-                                >
-                                  {question.title}
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              </td>
-                              <td className="py-3 px-2">
-                                <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                                  question.difficulty === 'EASY' ? 'bg-green-900 text-green-300' :
-                                  question.difficulty === 'MEDIUM' ? 'bg-yellow-900 text-yellow-300' :
-                                  question.difficulty === 'HARD' ? 'bg-red-900 text-red-300' :
-                                  'bg-slate-700 text-slate-400'
-                                }`}>
-                                  {question.difficulty || 'N/A'}
-                                </span>
-                              </td>
-                              <td className="py-3 px-2">
-                                <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                                  question.poolStatus === 'SOLVED' ? 'bg-green-900 text-green-300' :
-                                  question.poolStatus === 'EXPLAINED_PENDING' ? 'bg-blue-900 text-blue-300' :
-                                  'bg-slate-700 text-slate-400'
-                                }`}>
-                                  {question.poolStatus}
-                                </span>
-                              </td>
-                              <td className="py-3 px-2 text-slate-300">
-                                {question.owner?.name || '-'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </CardContent>
-                </Card>
               </>
             )}
+          </TabsContent>
+
+          <TabsContent value="grind" className="space-y-6">
+            <GrindPlan questions={allQuestions} onUpdate={fetchData} />
           </TabsContent>
 
           <TabsContent value="unsolved" className="space-y-6">
@@ -532,6 +530,7 @@ export default function HomePage() {
                       <tr className="border-b border-slate-700">
                         <th className="text-left py-3 px-2 text-slate-400 font-semibold">#</th>
                         <th className="text-left py-3 px-2 text-slate-400 font-semibold">Title</th>
+                        <th className="text-left py-3 px-2 text-slate-400 font-semibold">Category</th>
                         <th className="text-left py-3 px-2 text-slate-400 font-semibold">Difficulty</th>
                         <th className="text-left py-3 px-2 text-slate-400 font-semibold">Status</th>
                       </tr>
@@ -593,6 +592,7 @@ export default function HomePage() {
                       <tr className="border-b border-slate-700">
                         <th className="text-left py-3 px-2 text-slate-400 font-semibold">#</th>
                         <th className="text-left py-3 px-2 text-slate-400 font-semibold">Title</th>
+                        <th className="text-left py-3 px-2 text-slate-400 font-semibold">Category</th>
                         <th className="text-left py-3 px-2 text-slate-400 font-semibold">Difficulty</th>
                         <th className="text-left py-3 px-2 text-slate-400 font-semibold">Last Reviewed</th>
                       </tr>
@@ -611,6 +611,9 @@ export default function HomePage() {
                               {question.title}
                               <ExternalLink className="w-3 h-3" />
                             </a>
+                          </td>
+                          <td className="py-3 px-2 text-slate-300 text-xs">
+                            {question.category || '-'}
                           </td>
                           <td className="py-3 px-2">
                             <span className={`px-2 py-1 rounded text-xs font-semibold ${
@@ -637,33 +640,27 @@ export default function HomePage() {
           <TabsContent value="people" className="space-y-6">
             <Card className="bg-slate-800 border-slate-700">
               <CardHeader>
-                <CardTitle className="text-purple-500">Team Members</CardTitle>
+                <CardTitle className="text-purple-500">Team Management</CardTitle>
                 <CardDescription className="text-slate-400">
-                  {allPeople.filter(p => p.isActive).length} active members
+                  Add, remove, or manage team members
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
-                  {allPeople.map(person => (
-                    <div
-                      key={person.id}
-                      className={`p-4 rounded-lg border ${
-                        person.isActive
-                          ? 'bg-slate-700 border-slate-600'
-                          : 'bg-slate-700/50 border-slate-600 opacity-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="font-semibold text-white">{person.name}</p>
-                          <p className="text-xs text-slate-400">
-                            {person.isActive ? 'Active' : 'Inactive'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <PeopleManager people={allPeople} onUpdate={fetchData} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="questions" className="space-y-6">
+            <Card className="bg-slate-800 border-slate-700">
+              <CardHeader>
+                <CardTitle className="text-blue-500">Question Management</CardTitle>
+                <CardDescription className="text-slate-400">
+                  Add or remove questions from the pool
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <QuestionManager questions={allQuestions} onUpdate={fetchData} />
               </CardContent>
             </Card>
           </TabsContent>

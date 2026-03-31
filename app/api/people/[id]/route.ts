@@ -4,7 +4,8 @@ import { z } from 'zod'
 
 const updateSchema = z.object({
   name: z.string().min(1).optional(),
-  isActive: z.boolean().optional()
+  isActive: z.boolean().optional(),
+  leftAt: z.string().optional().nullable()
 })
 
 export async function PATCH(
@@ -17,8 +18,10 @@ export async function PATCH(
     
     const updateData: any = {}
     if (data.name !== undefined) updateData.name = data.name
+    if (data.isActive !== undefined) updateData.isActive = data.isActive
+    if (data.leftAt !== undefined) updateData.leftAt = data.leftAt ? new Date(data.leftAt) : null
+    
     if (data.isActive !== undefined) {
-      updateData.isActive = data.isActive
       if (!data.isActive) {
         updateData.leftAt = new Date()
       } else {

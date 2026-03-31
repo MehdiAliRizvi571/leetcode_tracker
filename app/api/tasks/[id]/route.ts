@@ -49,8 +49,8 @@ export async function PATCH(
           await prisma.question.update({
             where: { id: task.questionId },
             data: {
-              poolStatus: 'EXPLAINED_PENDING',
-              explainedOn: new Date()
+              poolStatus: 'SOLVED',
+              solvedOn: new Date()
             }
           })
         }

@@ -5,8 +5,11 @@ import { z } from 'zod'
 const updateSchema = z.object({
   title: z.string().min(1).optional(),
   url: z.string().url().optional(),
+  category: z.string().optional(),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']).optional().nullable(),
-  ownerPersonId: z.string().optional().nullable()
+  ownerPersonId: z.string().optional().nullable(),
+  poolStatus: z.enum(['UNSOLVED', 'EXPLAINED_PENDING', 'SOLVED']).optional(),
+  solvedOn: z.string().optional().nullable()
 })
 
 export async function PATCH(
@@ -17,17 +20,17 @@ export async function PATCH(
     const body = await request.json()
     const data = updateSchema.parse(body)
     
-    const updateData: any = {}
-    if (data.title !== undefined) updateData.title = data.title
-    if (data.url !== undefined) updateData.url = data.url
-    if (data.difficulty !== undefined) updateData.difficulty = data.difficulty
-    if (data.ownerPersonId !== undefined) updateData.ownerPersonId = data.ownerPersonId
-    
+    const updateData: any = { ...data }
+    if (data.solvedOn !== undefined) {
+      updateData.solvedOn = data.solvedOn ? new Date(data.solvedOn) : null
+    }
+
     const question = await prisma.question.update({
       where: { id: params.id },
       data: updateData,
       include: {
-        owner: true
+        owner: true,
+        assignedPerson: true
       }
     })
     

@@ -87,24 +87,18 @@ export async function startNewDay(date: Date = new Date(), source: 'CRON' | 'MAN
 
   const unsolvedQuestions = await prisma.question.findMany({
     where: { poolStatus: 'UNSOLVED' },
+    orderBy: { sourceOrder: 'asc' },
+    include: { assignedPerson: true },
     take: 2
   })
 
-  const activeMembers = await prisma.person.findMany({
-    where: { isActive: true }
-  })
-
   for (const question of unsolvedQuestions) {
-    const assignee = activeMembers.length > 0
-      ? activeMembers[Math.floor(Math.random() * activeMembers.length)]
-      : null
-
     await prisma.dayTask.create({
       data: {
         dayPlanId: dayPlan.id,
         taskType: 'EXPLAIN',
         questionId: question.id,
-        assigneePersonId: assignee?.id,
+        assigneePersonId: question.assignedPersonId,
         status: 'PENDING'
       }
     })
